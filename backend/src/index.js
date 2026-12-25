@@ -1,7 +1,12 @@
 import config from "./config.js";
 import { app } from "./app.js";
+import { connectDB, pool } from "./database/database.js";
+import { runMigrations } from "./database/migrate.js";
 
 const SHUTDOWN_TIMEOUT = 10000;
+
+await connectDB();
+await runMigrations();
 
 const server = app.listen(config.port, (error) => {
     if (error) {
@@ -18,7 +23,8 @@ const shutDown = (signal) => {
     isShuttingDown = true;
     console.log(`${signal} received, finishing the requests in progress`);
 
-    server.close(() => {
+    server.close(async () => {
+        await pool.end();
         console.log("Server stopped");
         process.exit(0);
     });

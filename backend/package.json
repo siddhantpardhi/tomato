@@ -9,7 +9,6 @@
   "scripts": {
     "dev": "node --watch src/index.js",
     "start": "node src/index.js",
-    "migrate": "node src/database/migrate.js",
     "test": "node --test"
   },
   "keywords": [],

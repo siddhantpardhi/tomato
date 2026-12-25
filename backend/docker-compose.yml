@@ -1,0 +1,35 @@
+# Postgres and Redis for local development only.
+# 127.0.0.1 means only this computer can reach them.
+name: tomato
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: tomato-postgres
+    environment:
+      POSTGRES_USER: tomato
+      POSTGRES_PASSWORD: tomato
+      POSTGRES_DB: tomato
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data # keeps the data when the container restarts
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tomato -d tomato"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  redis:
+    image: redis:8-alpine
+    container_name: tomato-redis
+    ports:
+      - "127.0.0.1:6381:6379" # 6381 on this computer, Redis's usual 6379 inside the container
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  postgres_data:

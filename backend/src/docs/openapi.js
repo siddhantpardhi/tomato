@@ -3,6 +3,7 @@ import { z } from "zod";
 import config from "../config.js";
 import { loginBody, registerBody } from "../schemas/auth.schema.js";
 import { actorsBody } from "../schemas/eval.schema.js";
+import { orderBody, orderHeaders, orderParams } from "../schemas/order.schema.js";
 
 const registry = new OpenAPIRegistry();
 
@@ -21,6 +22,21 @@ const user = z
     })
     .meta({ id: "User" });
 
+const order = z
+    .object({
+        id: z.uuid(),
+        status: z.enum(["PLACED", "ACCEPTED", "READY", "PICKED_UP", "DELIVERED", "CANCELLED"]),
+        total: z.number().int(),
+        items: orderBody.shape.items,
+        customer_id: z.uuid(),
+        restaurant_id: z.uuid(),
+        rider_id: z.uuid().nullable(),
+        drop_lat: z.number(),
+        drop_lng: z.number(),
+        created_at: z.iso.datetime(),
+    })
+    .meta({ id: "Order" });
+
 const error = z
     .object({
         error: z.object({
@@ -34,6 +50,7 @@ const error = z
 const json = (schema) => ({ content: { "application/json": { schema } } });
 const requestBody = (schema) => ({ body: { required: true, ...json(schema) } });
 const response = (description, schema) => ({ description, ...json(schema) });
+const loginRequired = [{ [bearerAuth.name]: [] }];
 
 registry.registerPath({
     method: "get",
@@ -70,10 +87,48 @@ registry.registerPath({
     method: "get",
     path: "/api/auth/me",
     summary: "Get the logged-in user",
-    security: [{ [bearerAuth.name]: [] }],
+    security: loginRequired,
     responses: {
         200: response("The logged-in user", z.object({ user })),
         401: response("The token is missing, invalid or expired", error),
+    },
+});
+
+registry.registerPath({
+    method: "post",
+    path: "/api/orders",
+    summary: "Place an order, as a customer",
+    description:
+        "The total is the restaurant's dish_price times the number of dishes. " +
+        "Use a new Idempotency-Key for every order, and the same key when you retry one.",
+    security: loginRequired,
+    request: {
+        headers: z.object({ "Idempotency-Key": orderHeaders.shape["idempotency-key"] }),
+        ...requestBody(orderBody),
+    },
+    responses: {
+        200: response("The key was already used for this same order, which is returned", order),
+        201: response("The new order", order),
+        400: response("The key or a field is missing or invalid", error),
+        401: response("The token is missing, invalid or expired", error),
+        403: response("Only a customer can place an order", error),
+        404: response("The restaurant doesn't exist", error),
+        422: response("The key was already used for a different order", error),
+    },
+});
+
+registry.registerPath({
+    method: "get",
+    path: "/api/orders/{id}",
+    summary: "Get an order, as its customer, restaurant or rider, or as an admin",
+    security: loginRequired,
+    request: { params: orderParams },
+    responses: {
+        200: response("The order", order),
+        400: response("The id is invalid", error),
+        401: response("The token is missing, invalid or expired", error),
+        403: response("The order belongs to someone else", error),
+        404: response("The order doesn't exist", error),
     },
 });
 

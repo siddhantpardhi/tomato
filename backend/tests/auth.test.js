@@ -69,6 +69,28 @@ describe("register", () => {
         assert.deepEqual(customers.rows, [{ lat: 13.01, lng: 77.62 }]);
     });
 
+    test("a dish costs 100 unless the restaurant sets its own price", async () => {
+        const withoutPrice = await register(newAccount({ role: "restaurant" }));
+        const withPrice = await register(newAccount({ role: "restaurant", dish_price: 250 }));
+
+        for (const [{ body }, dish_price] of [
+            [withoutPrice, 100],
+            [withPrice, 250],
+        ]) {
+            const { rows } = await pool.query("SELECT dish_price FROM restaurants WHERE user_id = $1", [body.user.id]);
+            assert.deepEqual(rows, [{ dish_price }]);
+        }
+    });
+
+    test("a dish price must be a whole number from 1 to 10000", async () => {
+        for (const dish_price of [0, 99.5, "100", 10001]) {
+            const { status, body } = await register(newAccount({ role: "restaurant", dish_price }));
+
+            assert.equal(status, 400);
+            assert.deepEqual(Object.keys(body.error.details), ["dish_price"]);
+        }
+    });
+
     for (const role of ["customer", "restaurant"]) {
         test(`missing fields are named for a ${role}`, async () => {
             const { status, body } = await register({ role, name: "Asha" });
@@ -91,6 +113,28 @@ describe("register", () => {
         assert.equal(status, 400);
         assert.equal(body.error.code, "INVALID_FIELDS");
         assert.deepEqual(Object.keys(body.error.details).sort(), ["email", "password"]);
+    });
+
+    test("a name in Hindi with an emoji is saved as it was sent", async () => {
+        const { body } = await register(newAccount({ name: "आशा 🍅" }));
+        const me = await getMe(body.token);
+
+        assert.equal(me.body.user.name, "आशा 🍅");
+    });
+
+    test("a name that is too long or can't be saved gets a 400", async () => {
+        const badNames = [
+            ["x".repeat(101), "must be at most 100 characters"],
+            ["a\0b", "contains a character we can't save"],
+            ["a\ud83d", "contains a character we can't save"],
+        ];
+
+        for (const [name, message] of badNames) {
+            const { status, body } = await register(newAccount({ name }));
+
+            assert.equal(status, 400);
+            assert.deepEqual(body.error.details, { name: message });
+        }
     });
 
     test("nobody can register as an admin", async () => {

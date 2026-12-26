@@ -1,6 +1,6 @@
 import { pool, withTransaction } from "../database/database.js";
 
-export const createUser = ({ role, name, email, passwordHash, lat, lng }) =>
+export const createUser = ({ role, name, email, passwordHash, lat, lng, dish_price }) =>
     withTransaction(async (client) => {
         const { rows } = await client.query(
             `INSERT INTO users (role, name, email, password_hash)
@@ -16,7 +16,12 @@ export const createUser = ({ role, name, email, passwordHash, lat, lng }) =>
             await client.query("INSERT INTO riders (user_id) VALUES ($1)", [user.id]);
         }
         if (role === "restaurant") {
-            await client.query("INSERT INTO restaurants (user_id, lat, lng) VALUES ($1, $2, $3)", [user.id, lat, lng]);
+            await client.query("INSERT INTO restaurants (user_id, lat, lng, dish_price) VALUES ($1, $2, $3, $4)", [
+                user.id,
+                lat,
+                lng,
+                dish_price,
+            ]);
         }
         if (role === "customer") {
             await client.query("INSERT INTO customers (user_id, lat, lng) VALUES ($1, $2, $3)", [user.id, lat, lng]);

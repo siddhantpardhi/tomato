@@ -1,4 +1,4 @@
-import { UnauthorizedError } from "../utils/errors.js";
+import { InvalidPermissionsError, UnauthorizedError } from "../utils/errors.js";
 import { readToken } from "../utils/token.js";
 
 export const authenticate = (req, res, next) => {
@@ -11,5 +11,10 @@ export const authenticate = (req, res, next) => {
         throw new UnauthorizedError("Your token is invalid or has expired");
     }
 
+    next();
+};
+
+export const requireRole = (role) => (req, res, next) => {
+    if (req.user.role !== role) throw new InvalidPermissionsError(`Only a ${role} can do this`);
     next();
 };

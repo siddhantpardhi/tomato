@@ -33,9 +33,21 @@ class UnauthorizedError extends TomatoError {
     }
 }
 
+class InvalidPermissionsError extends TomatoError {
+    constructor(message) {
+        super(403, "INVALID_PERMISSIONS", message);
+    }
+}
+
 class EmailAlreadyRegisteredError extends TomatoError {
     constructor() {
         super(409, "EMAIL_ALREADY_REGISTERED", "This email is already registered");
+    }
+}
+
+class IdempotencyKeyReusedError extends TomatoError {
+    constructor() {
+        super(422, "IDEMPOTENCY_KEY_REUSED", "This Idempotency-Key was already used for a different order");
     }
 }
 
@@ -54,6 +66,8 @@ export {
     MissingFieldsError,
     InvalidFieldsError,
     UnauthorizedError,
+    InvalidPermissionsError,
     EmailAlreadyRegisteredError,
+    IdempotencyKeyReusedError,
     ServerError,
 };

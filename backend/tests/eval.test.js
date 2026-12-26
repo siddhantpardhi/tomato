@@ -65,6 +65,15 @@ test("riders are saved with their capacity, and restaurants and customers near t
     }
 });
 
+test("a dish costs 100 at a test restaurant", async () => {
+    const { body } = await createActors({ riders: 0, restaurants: 2, customers: 0, near });
+    const { rows } = await pool.query("SELECT dish_price FROM restaurants WHERE user_id = ANY($1)", [
+        idsOf(body.restaurants),
+    ]);
+
+    assert.deepEqual(rows, Array(2).fill({ dish_price: 100 }));
+});
+
 test("the capacity is 2 when it isn't sent", async () => {
     const { body } = await createActors({ riders: 1, restaurants: 0, customers: 0, near });
 

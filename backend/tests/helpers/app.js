@@ -8,8 +8,8 @@ await once(server, "listening");
 
 const { port } = server.address();
 
-export const request = async (method, path, { body, token } = {}) => {
-    const headers = { "Content-Type": "application/json" };
+export const request = async (method, path, { body, token, headers: extraHeaders } = {}) => {
+    const headers = { "Content-Type": "application/json", ...extraHeaders };
     if (token) headers.Authorization = `Bearer ${token}`;
 
     const response = await fetch(`http://localhost:${port}${path}`, {

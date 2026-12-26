@@ -1,18 +1,18 @@
 import { InvalidFieldsError, MissingFieldsError } from "../utils/errors.js";
 
-const valueAt = (body, path) => path.reduce((value, key) => value?.[key], body);
+const valueAt = (input, path) => path.reduce((value, key) => value?.[key], input);
 
-export const validate = (schema) => (req, res, next) => {
-    const body = req.body ?? {};
-    const result = schema.safeParse(body);
+export const validate = (schema, part = "body") => (req, res, next) => {
+    const input = req[part] ?? {};
+    const result = schema.safeParse(input);
 
     if (!result.success) {
         const missing = {};
         const invalid = {};
 
         for (const issue of result.error.issues) {
-            const field = issue.path.join(".") || "body";
-            if (valueAt(body, issue.path) === undefined) missing[field] = "is required";
+            const field = issue.path.join(".") || part;
+            if (valueAt(input, issue.path) === undefined) missing[field] = "is required";
             else invalid[field] ??= issue.message;
         }
 
@@ -20,6 +20,6 @@ export const validate = (schema) => (req, res, next) => {
         throw new InvalidFieldsError(invalid);
     }
 
-    req.body = result.data;
+    req[part] = result.data;
     next();
 };

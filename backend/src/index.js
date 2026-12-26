@@ -1,5 +1,6 @@
 import config from "./config.js";
 import { app } from "./app.js";
+import { createAdmin } from "./database/createAdmin.js";
 import { connectDB, pool } from "./database/database.js";
 import { runMigrations } from "./database/migrate.js";
 
@@ -7,6 +8,7 @@ const SHUTDOWN_TIMEOUT = 10000;
 
 await connectDB();
 await runMigrations();
+await createAdmin();
 
 const server = app.listen(config.port, (error) => {
     if (error) {

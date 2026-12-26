@@ -16,9 +16,11 @@ const settingsSchema = z.object({
         .default(3000),
     DATABASE_URL: z.string({ error: "is missing" }),
     JWT_SECRET: z.string({ error: "is missing" }).min(32, "must be at least 32 characters"),
-    ADMIN_EMAIL: z.email({
-        error: (issue) => (issue.input === undefined ? "is missing" : "must be a valid email address"),
-    }),
+    ADMIN_EMAIL: z
+        .email({
+            error: (issue) => (issue.input === undefined ? "is missing" : "must be a valid email address"),
+        })
+        .toLowerCase(),
     ADMIN_PASSWORD: z.string({ error: "is missing" }).min(8, "must be at least 8 characters"),
     EVAL_HOOKS_ENABLED: z
         .enum(["true", "false"], { error: 'must be "true" or "false"' })

@@ -9,7 +9,9 @@
   "scripts": {
     "dev": "node --watch src/index.js",
     "start": "node src/index.js",
-    "test": "node --test"
+    "pretest": "NODE_ENV=test node tests/helpers/createTestDatabase.js",
+    "test": "NODE_ENV=test node --test",
+    "test-all": "npm test"
   },
   "keywords": [],
   "author": "",

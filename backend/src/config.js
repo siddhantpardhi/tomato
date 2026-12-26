@@ -1,7 +1,9 @@
 import dotenv from "dotenv";
 import { z } from "zod";
 
-dotenv.config({ path: new URL("../.env", import.meta.url), quiet: true });
+const envFile = process.env.NODE_ENV === "test" ? "../.env.test" : "../.env";
+
+dotenv.config({ path: new URL(envFile, import.meta.url), quiet: true });
 
 const env = Object.fromEntries(
     Object.entries(process.env).filter(([, value]) => value !== "")

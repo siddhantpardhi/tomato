@@ -42,8 +42,8 @@ test("every token belongs to its own user and role", async () => {
     }
 });
 
-test("riders are saved with their capacity and restaurants near the point", async () => {
-    const { body } = await createActors({ riders: 3, restaurants: 3, customers: 0, near, rider_capacity: 5 });
+test("riders are saved with their capacity, and restaurants and customers near the point", async () => {
+    const { body } = await createActors({ riders: 3, restaurants: 3, customers: 3, near, rider_capacity: 5 });
 
     const riders = await pool.query("SELECT capacity, slots_used FROM riders WHERE user_id = ANY($1)", [
         idsOf(body.riders),
@@ -51,11 +51,15 @@ test("riders are saved with their capacity and restaurants near the point", asyn
     const restaurants = await pool.query("SELECT lat, lng FROM restaurants WHERE user_id = ANY($1)", [
         idsOf(body.restaurants),
     ]);
+    const customers = await pool.query("SELECT lat, lng FROM customers WHERE user_id = ANY($1)", [
+        idsOf(body.customers),
+    ]);
 
     assert.deepEqual(riders.rows, Array(3).fill({ capacity: 5, slots_used: 0 }));
     assert.equal(restaurants.rows.length, 3);
+    assert.equal(customers.rows.length, 3);
 
-    for (const { lat, lng } of restaurants.rows) {
+    for (const { lat, lng } of [...restaurants.rows, ...customers.rows]) {
         assert.ok(Math.abs(lat - near.lat) < 0.014, `lat ${lat} is too far away`);
         assert.ok(Math.abs(lng - near.lng) < 0.014, `lng ${lng} is too far away`);
     }

@@ -18,6 +18,9 @@ export const createUser = ({ role, name, email, passwordHash, lat, lng }) =>
         if (role === "restaurant") {
             await client.query("INSERT INTO restaurants (user_id, lat, lng) VALUES ($1, $2, $3)", [user.id, lat, lng]);
         }
+        if (role === "customer") {
+            await client.query("INSERT INTO customers (user_id, lat, lng) VALUES ($1, $2, $3)", [user.id, lat, lng]);
+        }
 
         return user;
     });
@@ -37,6 +40,13 @@ const MAX_OFFSET_DEGREES = 0.013;
 
 const randomlyNear = (value) => value + (Math.random() * 2 - 1) * MAX_OFFSET_DEGREES;
 
+const insertLocations = (client, table, userIds, near) =>
+    client.query(
+        `INSERT INTO ${table} (user_id, lat, lng)
+         SELECT * FROM unnest($1::uuid[], $2::float8[], $3::float8[])`,
+        [userIds, userIds.map(() => randomlyNear(near.lat)), userIds.map(() => randomlyNear(near.lng))]
+    );
+
 export const createTestUsers = ({ riders, restaurants, customers, near, capacity }) =>
     withTransaction(async (client) => {
         const riderIds = await insertTestUsers(client, "rider", riders);
@@ -47,14 +57,8 @@ export const createTestUsers = ({ riders, restaurants, customers, near, capacity
             riderIds,
             capacity,
         ]);
-        await client.query(
-            "INSERT INTO restaurants (user_id, lat, lng) SELECT * FROM unnest($1::uuid[], $2::float8[], $3::float8[])",
-            [
-                restaurantIds,
-                restaurantIds.map(() => randomlyNear(near.lat)),
-                restaurantIds.map(() => randomlyNear(near.lng)),
-            ]
-        );
+        await insertLocations(client, "restaurants", restaurantIds, near);
+        await insertLocations(client, "customers", customerIds, near);
 
         return { riders: riderIds, restaurants: restaurantIds, customers: customerIds };
     });

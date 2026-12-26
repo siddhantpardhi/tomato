@@ -12,6 +12,8 @@ const newAccount = (details) => ({
     name: "Asha",
     email: `${randomUUID()}@example.test`,
     password: "correct-password",
+    lat: 12.97,
+    lng: 77.59,
     ...details,
 });
 
@@ -32,7 +34,7 @@ describe("register", () => {
     const accounts = [
         newAccount({ role: "customer" }),
         newAccount({ role: "rider" }),
-        newAccount({ role: "restaurant", lat: 12.97, lng: 77.59 }),
+        newAccount({ role: "restaurant" }),
     ];
 
     for (const account of accounts) {
@@ -47,9 +49,10 @@ describe("register", () => {
         });
     }
 
-    test("a rider gets a capacity and a restaurant gets a location", async () => {
+    test("a rider gets a capacity, and a restaurant and a customer get a location", async () => {
         const rider = await register(newAccount({ role: "rider" }));
-        const restaurant = await register(newAccount({ role: "restaurant", lat: 12.97, lng: 77.59 }));
+        const restaurant = await register(newAccount({ role: "restaurant" }));
+        const customer = await register(newAccount({ role: "customer", lat: 13.01, lng: 77.62 }));
 
         const riders = await pool.query("SELECT capacity, slots_used FROM riders WHERE user_id = $1", [
             rider.body.user.id,
@@ -57,17 +60,29 @@ describe("register", () => {
         const restaurants = await pool.query("SELECT lat, lng FROM restaurants WHERE user_id = $1", [
             restaurant.body.user.id,
         ]);
+        const customers = await pool.query("SELECT lat, lng FROM customers WHERE user_id = $1", [
+            customer.body.user.id,
+        ]);
 
         assert.deepEqual(riders.rows, [{ capacity: 2, slots_used: 0 }]);
         assert.deepEqual(restaurants.rows, [{ lat: 12.97, lng: 77.59 }]);
+        assert.deepEqual(customers.rows, [{ lat: 13.01, lng: 77.62 }]);
     });
 
-    test("missing fields are named", async () => {
-        const { status, body } = await register({ role: "restaurant", name: "Asha" });
+    for (const role of ["customer", "restaurant"]) {
+        test(`missing fields are named for a ${role}`, async () => {
+            const { status, body } = await register({ role, name: "Asha" });
 
-        assert.equal(status, 400);
-        assert.equal(body.error.code, "MISSING_FIELDS");
-        assert.deepEqual(Object.keys(body.error.details).sort(), ["email", "lat", "lng", "password"]);
+            assert.equal(status, 400);
+            assert.equal(body.error.code, "MISSING_FIELDS");
+            assert.deepEqual(Object.keys(body.error.details).sort(), ["email", "lat", "lng", "password"]);
+        });
+    }
+
+    test("a rider doesn't need a location", async () => {
+        const { status } = await register(newAccount({ role: "rider", lat: undefined, lng: undefined }));
+
+        assert.equal(status, 201);
     });
 
     test("invalid fields are named", async () => {

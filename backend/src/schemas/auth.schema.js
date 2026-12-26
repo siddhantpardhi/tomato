@@ -2,8 +2,8 @@ import { z } from "zod";
 
 const account = {
     name: z.string().trim().min(1, "can't be empty"),
-    email: z.email("must be a valid email address").toLowerCase(),
-    password: z.string().min(8, "must be at least 8 characters"),
+    email: z.email("must be a valid email address").max(254, "must be at most 254 characters").toLowerCase(),
+    password: z.string().min(8, "must be at least 8 characters").max(72, "must be at most 72 characters"),
 };
 
 export const registerBody = z.discriminatedUnion(

@@ -15,6 +15,30 @@ class NotFoundError extends TomatoError {
     }
 }
 
+class MissingFieldsError extends TomatoError {
+    constructor(fields) {
+        super(400, "MISSING_FIELDS", `Missing fields: ${Object.keys(fields).join(", ")}`, fields);
+    }
+}
+
+class InvalidFieldsError extends TomatoError {
+    constructor(fields) {
+        super(400, "INVALID_FIELDS", `Invalid fields: ${Object.keys(fields).join(", ")}`, fields);
+    }
+}
+
+class UnauthorizedError extends TomatoError {
+    constructor(message) {
+        super(401, "UNAUTHORIZED", message);
+    }
+}
+
+class EmailAlreadyRegisteredError extends TomatoError {
+    constructor() {
+        super(409, "EMAIL_ALREADY_REGISTERED", "This email is already registered");
+    }
+}
+
 class ServerError extends Error {
     constructor(cause) {
         super("Something went wrong on our side", { cause });
@@ -25,4 +49,11 @@ class ServerError extends Error {
     }
 }
 
-export { NotFoundError, ServerError };
+export {
+    NotFoundError,
+    MissingFieldsError,
+    InvalidFieldsError,
+    UnauthorizedError,
+    EmailAlreadyRegisteredError,
+    ServerError,
+};

@@ -1,7 +1,14 @@
 import { once } from "node:events";
-import { after } from "node:test";
+import { after, mock } from "node:test";
 import { app } from "../../src/app.js";
 import { pool } from "../../src/database/database.js";
+
+const printError = console.error;
+
+mock.method(console, "warn", () => {});
+mock.method(console, "error", (...args) => {
+    if (!args[1]?.isTomatoError) printError(...args);
+});
 
 const server = app.listen(0);
 await once(server, "listening");

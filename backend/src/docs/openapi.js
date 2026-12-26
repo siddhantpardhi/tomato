@@ -4,6 +4,7 @@ import config from "../config.js";
 import { loginBody, registerBody } from "../schemas/auth.schema.js";
 import { actorsBody } from "../schemas/eval.schema.js";
 import { orderBody, orderHeaders, orderParams } from "../schemas/order.schema.js";
+import { paymentEventBody } from "../schemas/payment.schema.js";
 
 const registry = new OpenAPIRegistry();
 
@@ -129,6 +130,27 @@ registry.registerPath({
         401: response("The token is missing, invalid or expired", error),
         403: response("The order belongs to someone else", error),
         404: response("The order doesn't exist", error),
+    },
+});
+
+registry.registerPath({
+    method: "post",
+    path: "/api/payments/webhook",
+    summary: "Receive an event from the payment provider",
+    description:
+        "A payment.succeeded event moves the order from PLACED to ACCEPTED. Other types are received and ignored. " +
+        "The signature is an HMAC-SHA256 of the time, a dot and the body exactly as it is sent, " +
+        "made with the webhook secret and written in hex.",
+    request: {
+        headers: z.object({ "X-Signature": z.string().meta({ description: "t=<unix seconds>,v1=<signature>" }) }),
+        ...requestBody(paymentEventBody),
+    },
+    responses: {
+        200: response("The event was received", z.object({ received: z.literal(true) })),
+        400: response("A field is missing or invalid, or the amount isn't the order's total", error),
+        401: response("The signature is missing, wrong or more than 5 minutes old", error),
+        404: response("The order doesn't exist", error),
+        409: response("The event was already processed, or the order is already paid", error),
     },
 });
 

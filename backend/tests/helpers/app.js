@@ -22,7 +22,7 @@ export const request = async (method, path, { body, token, headers: extraHeaders
     const response = await fetch(`http://localhost:${port}${path}`, {
         method,
         headers,
-        body: JSON.stringify(body),
+        body: typeof body === "string" ? body : JSON.stringify(body),
     });
 
     return { status: response.status, body: await response.json() };

@@ -51,6 +51,12 @@ class IdempotencyKeyReusedError extends TomatoError {
     }
 }
 
+class PaymentAlreadyProcessedError extends TomatoError {
+    constructor() {
+        super(409, "PAYMENT_ALREADY_PROCESSED", "This event was already processed, or the order is already paid");
+    }
+}
+
 class ServerError extends Error {
     constructor(cause) {
         super("Something went wrong on our side", { cause });
@@ -69,5 +75,6 @@ export {
     InvalidPermissionsError,
     EmailAlreadyRegisteredError,
     IdempotencyKeyReusedError,
+    PaymentAlreadyProcessedError,
     ServerError,
 };

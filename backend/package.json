@@ -9,6 +9,7 @@
   "scripts": {
     "dev": "node --watch src/index.js",
     "start": "node src/index.js",
+    "pay": "node scripts/mockPaymentProvider.js",
     "pretest": "NODE_ENV=test node tests/helpers/createTestDatabase.js",
     "test": "NODE_ENV=test node --test",
     "test-all": "npm test"

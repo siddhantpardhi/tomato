@@ -24,6 +24,7 @@ const settingsSchema = z.object({
         })
         .toLowerCase(),
     ADMIN_PASSWORD: z.string({ error: "is missing" }).min(8, "must be at least 8 characters"),
+    PAYMENT_WEBHOOK_SECRET: z.string({ error: "is missing" }),
     EVAL_HOOKS_ENABLED: z
         .enum(["true", "false"], { error: 'must be "true" or "false"' })
         .default("false")
@@ -48,6 +49,7 @@ const config = {
     jwtSecret: settings.JWT_SECRET,
     adminEmail: settings.ADMIN_EMAIL,
     adminPassword: settings.ADMIN_PASSWORD,
+    paymentWebhookSecret: settings.PAYMENT_WEBHOOK_SECRET,
     evalHooksEnabled: settings.EVAL_HOOKS_ENABLED,
 };
 

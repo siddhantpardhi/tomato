@@ -1,3 +1,3 @@
 export const getHealth = (req, res) => {
-    res.json({ status: "ok" });
+    res.status(200).json({ status: "ok" });
 };

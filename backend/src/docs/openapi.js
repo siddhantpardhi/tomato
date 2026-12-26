@@ -1,6 +1,8 @@
 import { OpenAPIRegistry, OpenApiGeneratorV31 } from "@asteasolutions/zod-to-openapi";
 import { z } from "zod";
+import config from "../config.js";
 import { loginBody, registerBody } from "../schemas/auth.schema.js";
+import { actorsBody } from "../schemas/eval.schema.js";
 
 const registry = new OpenAPIRegistry();
 
@@ -74,6 +76,28 @@ registry.registerPath({
         401: response("The token is missing, invalid or expired", error),
     },
 });
+
+if (config.evalHooksEnabled) {
+    const actor = z.object({ id: z.uuid(), token: z.string() });
+
+    registry.registerPath({
+        method: "post",
+        path: "/api/eval/actors",
+        summary: "Create test riders, restaurants and customers",
+        request: requestBody(actorsBody),
+        responses: {
+            201: response(
+                "The new users and their tokens",
+                z.object({
+                    riders: z.array(actor.extend({ capacity: z.number().int() })),
+                    restaurants: z.array(actor),
+                    customers: z.array(actor),
+                })
+            ),
+            400: response("A field is missing or invalid", error),
+        },
+    });
+}
 
 const generator = new OpenApiGeneratorV31(registry.definitions);
 

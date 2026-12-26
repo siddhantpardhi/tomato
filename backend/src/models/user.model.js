@@ -22,6 +22,43 @@ export const createUser = ({ role, name, email, passwordHash, lat, lng }) =>
         return user;
     });
 
+const insertTestUsers = async (client, role, count) => {
+    const { rows } = await client.query(
+        `INSERT INTO users (role, name, email)
+         SELECT $1, $1 || ' ' || n, $1 || '-' || gen_random_uuid() || '@eval.tomato.test'
+         FROM generate_series(1, $2) AS n
+         RETURNING id`,
+        [role, count]
+    );
+    return rows.map((row) => row.id);
+};
+
+const MAX_OFFSET_DEGREES = 0.013;
+
+const randomlyNear = (value) => value + (Math.random() * 2 - 1) * MAX_OFFSET_DEGREES;
+
+export const createTestUsers = ({ riders, restaurants, customers, near, capacity }) =>
+    withTransaction(async (client) => {
+        const riderIds = await insertTestUsers(client, "rider", riders);
+        const restaurantIds = await insertTestUsers(client, "restaurant", restaurants);
+        const customerIds = await insertTestUsers(client, "customer", customers);
+
+        await client.query("INSERT INTO riders (user_id, capacity) SELECT unnest($1::uuid[]), $2", [
+            riderIds,
+            capacity,
+        ]);
+        await client.query(
+            "INSERT INTO restaurants (user_id, lat, lng) SELECT * FROM unnest($1::uuid[], $2::float8[], $3::float8[])",
+            [
+                restaurantIds,
+                restaurantIds.map(() => randomlyNear(near.lat)),
+                restaurantIds.map(() => randomlyNear(near.lng)),
+            ]
+        );
+
+        return { riders: riderIds, restaurants: restaurantIds, customers: customerIds };
+    });
+
 export const findUserByEmail = async (email) => {
     const { rows } = await pool.query("SELECT id, role, name, email, password_hash FROM users WHERE email = $1", [email]);
     return rows[0];

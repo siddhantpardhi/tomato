@@ -1,4 +1,4 @@
-import bcrypt from "bcryptjs";
+import bcrypt from "bcrypt";
 import { createUser, findUserByEmail, findUserById } from "../models/user.model.js";
 import { EmailAlreadyRegisteredError, UnauthorizedError } from "../utils/errors.js";
 import { createToken } from "../utils/token.js";
@@ -18,7 +18,7 @@ export const login = async (req, res) => {
 
     const found = await findUserByEmail(email);
     const passwordMatches = found?.password_hash && (await bcrypt.compare(password, found.password_hash));
-    if (!passwordMatches) throw new UnauthorizedError("Invalid Credentials");
+    if (!passwordMatches) throw new UnauthorizedError("Invalid credentials");
 
     const { password_hash, ...user } = found;
     res.status(200).json({ user, token: createToken(user) });

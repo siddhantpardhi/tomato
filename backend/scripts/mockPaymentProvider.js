@@ -15,8 +15,9 @@ const body = JSON.stringify({
     data: { order_id: orderId, amount: Number(amount) },
 });
 const timestamp = Math.floor(Date.now() / 1000);
+const baseUrl = process.env.BASE_URL ?? `http://localhost:${config.port}`;
 
-const response = await fetch(`http://localhost:${config.port}/api/payments/webhook`, {
+const response = await fetch(`${baseUrl}/api/payments/webhook`, {
     method: "POST",
     headers: { "Content-Type": "application/json", "X-Signature": `t=${timestamp},v1=${sign(timestamp, body)}` },
     body,

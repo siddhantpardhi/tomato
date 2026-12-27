@@ -1,4 +1,5 @@
 import { withTransaction } from "../database/database.js";
+import { moveOrder } from "./order.model.js";
 
 export const acceptPaidOrder = async ({ eventId, orderId, amount }) => {
     try {
@@ -12,13 +13,7 @@ export const acceptPaidOrder = async ({ eventId, orderId, amount }) => {
             );
             if (!savedEvent.rows[0]) return null;
 
-            const acceptedOrder = await client.query(
-                `UPDATE orders SET status = 'ACCEPTED'
-                 WHERE id = $1 AND status = 'PLACED'
-                 RETURNING id`,
-                [orderId]
-            );
-            return acceptedOrder.rows[0];
+            return moveOrder(client, { orderId, from: ["PLACED"], to: "ACCEPTED" });
         });
     } catch (error) {
         console.error("[PAYMENT MODEL - acceptPaidOrder]", error);

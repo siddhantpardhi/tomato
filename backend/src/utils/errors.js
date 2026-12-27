@@ -51,9 +51,19 @@ class IdempotencyKeyReusedError extends TomatoError {
     }
 }
 
+class InvalidStatusChangeError extends TomatoError {
+    constructor(from, to) {
+        super(409, "INVALID_STATUS_CHANGE", `An order can't go from ${from} to ${to}`);
+    }
+}
+
 class PaymentAlreadyProcessedError extends TomatoError {
     constructor() {
-        super(409, "PAYMENT_ALREADY_PROCESSED", "This event was already processed, or the order is already paid");
+        super(
+            409,
+            "PAYMENT_ALREADY_PROCESSED",
+            "This event was already processed, or the order isn't waiting for a payment"
+        );
     }
 }
 
@@ -75,6 +85,7 @@ export {
     InvalidPermissionsError,
     EmailAlreadyRegisteredError,
     IdempotencyKeyReusedError,
+    InvalidStatusChangeError,
     PaymentAlreadyProcessedError,
     ServerError,
 };

@@ -3,8 +3,9 @@ import { z } from "zod";
 import config from "../config.js";
 import { loginBody, registerBody } from "../schemas/auth.schema.js";
 import { actorsBody } from "../schemas/eval.schema.js";
-import { orderBody, orderHeaders, orderParams } from "../schemas/order.schema.js";
+import { orderBody, orderHeaders, orderParams, statusBody } from "../schemas/order.schema.js";
 import { paymentEventBody } from "../schemas/payment.schema.js";
+import { ORDER_STATUSES } from "../utils/orderStatus.js";
 
 const registry = new OpenAPIRegistry();
 
@@ -26,7 +27,7 @@ const user = z
 const order = z
     .object({
         id: z.uuid(),
-        status: z.enum(["PLACED", "ACCEPTED", "READY", "PICKED_UP", "DELIVERED", "CANCELLED"]),
+        status: z.enum(ORDER_STATUSES),
         total: z.number().int(),
         items: orderBody.shape.items,
         customer_id: z.uuid(),
@@ -135,6 +136,25 @@ registry.registerPath({
 
 registry.registerPath({
     method: "post",
+    path: "/api/orders/{id}/status",
+    summary: "Change the status of an order",
+    description:
+        "The restaurant sets READY. The rider sets PICKED_UP, then DELIVERED. A payment sets ACCEPTED. " +
+        "A customer can cancel before paying. The restaurant or an admin can cancel until the rider picks it up.",
+    security: loginRequired,
+    request: { params: orderParams, ...requestBody(statusBody) },
+    responses: {
+        200: response("The order with its new status", order),
+        400: response("The id or the status is invalid", error),
+        401: response("The token is missing, invalid or expired", error),
+        403: response("The order belongs to someone else, or this role can't set this status", error),
+        404: response("The order doesn't exist", error),
+        409: response("The order can't go from its current status to this one", error),
+    },
+});
+
+registry.registerPath({
+    method: "post",
     path: "/api/payments/webhook",
     summary: "Receive an event from the payment provider",
     description:
@@ -150,7 +170,7 @@ registry.registerPath({
         400: response("A field is missing or invalid, or the amount isn't the order's total", error),
         401: response("The signature is missing, wrong or more than 5 minutes old", error),
         404: response("The order doesn't exist", error),
-        409: response("The event was already processed, or the order is already paid", error),
+        409: response("The event was already processed, or the order isn't waiting for a payment", error),
     },
 });
 

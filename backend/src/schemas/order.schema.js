@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { ORDER_STATUSES } from "../utils/orderStatus.js";
 import { name } from "./common.schema.js";
 
 const item = z.object({ name, qty: z.number().int().min(1).max(100) });
@@ -20,3 +21,7 @@ export const orderHeaders = z.looseObject({
 });
 
 export const orderParams = z.object({ id: z.uuid("must be a valid id") });
+
+export const statusBody = z
+    .object({ status: z.enum(ORDER_STATUSES, `must be one of ${ORDER_STATUSES.join(", ")}`) })
+    .meta({ example: { status: "READY" } });

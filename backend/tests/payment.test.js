@@ -129,7 +129,7 @@ describe("a forged or old event gets a 401 and changes nothing", () => {
 describe("a repeated payment gets a 409", () => {
     const alreadyProcessed = {
         code: "PAYMENT_ALREADY_PROCESSED",
-        message: "This event was already processed, or the order is already paid",
+        message: "This event was already processed, or the order isn't waiting for a payment",
         details: null,
     };
 
@@ -275,6 +275,7 @@ test("if the database fails halfway, nothing is saved and the same event works l
     assert.deepEqual(
         print.mock.calls.map((call) => call.arguments[0]),
         [
+            "[ORDER MODEL - moveOrder]",
             "[PAYMENT MODEL - acceptPaidOrder]",
             "[PAYMENT CONTROLLER - handlePaymentEvent]",
             "POST /api/payments/webhook 500 INTERNAL_ERROR: Something went wrong on our side",

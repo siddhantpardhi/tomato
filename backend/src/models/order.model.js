@@ -1,4 +1,4 @@
-import { pool } from "../database/database.js";
+import { pool, withTransaction } from "../database/database.js";
 
 const ORDER_COLUMNS = "id, status, total, items, customer_id, restaurant_id, rider_id, drop_lat, drop_lng, created_at";
 
@@ -45,6 +45,37 @@ export const findOrderById = async (id) => {
         return rows[0];
     } catch (error) {
         console.error("[ORDER MODEL - findOrderById]", error);
+        throw error;
+    }
+};
+
+export const moveOrder = async (client, { orderId, from, to, changedBy }) => {
+    try {
+        const { rows } = await client.query(
+            `UPDATE orders SET status = $1
+             WHERE id = $2 AND status = ANY($3)
+             RETURNING ${ORDER_COLUMNS}`,
+            [to, orderId, from]
+        );
+        if (!rows[0]) return null;
+
+        await client.query("INSERT INTO order_status_changes (order_id, status, changed_by) VALUES ($1, $2, $3)", [
+            orderId,
+            to,
+            changedBy,
+        ]);
+        return rows[0];
+    } catch (error) {
+        console.error("[ORDER MODEL - moveOrder]", error);
+        throw error;
+    }
+};
+
+export const updateOrderStatus = async (change) => {
+    try {
+        return await withTransaction((client) => moveOrder(client, change));
+    } catch (error) {
+        console.error("[ORDER MODEL - updateOrderStatus]", error);
         throw error;
     }
 };

@@ -1,8 +1,8 @@
 import express from "express";
-import { getOrder, placeOrder } from "../controllers/order.controller.js";
+import { changeOrderStatus, getOrder, placeOrder } from "../controllers/order.controller.js";
 import { authenticate, requireRole } from "../middlewares/auth.middleware.js";
 import { validate } from "../middlewares/validate.middleware.js";
-import { orderBody, orderHeaders, orderParams } from "../schemas/order.schema.js";
+import { orderBody, orderHeaders, orderParams, statusBody } from "../schemas/order.schema.js";
 
 const router = express.Router();
 
@@ -15,5 +15,6 @@ router.post(
     placeOrder
 );
 router.get("/:id", authenticate, validate(orderParams, "params"), getOrder);
+router.post("/:id/status", authenticate, validate(orderParams, "params"), validate(statusBody), changeOrderStatus);
 
 export default router;

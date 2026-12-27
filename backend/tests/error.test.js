@@ -22,6 +22,12 @@ describe("when the database fails, the error is logged at every stage and hidden
         ["GET", `/api/orders/${id}`, undefined, ["ORDER MODEL - findOrderById", "ORDER CONTROLLER - getOrder"]],
         [
             "POST",
+            `/api/orders/${id}/status`,
+            { status: "CANCELLED" },
+            ["ORDER MODEL - findOrderById", "ORDER CONTROLLER - changeOrderStatus"],
+        ],
+        [
+            "POST",
             "/api/orders",
             order,
             [

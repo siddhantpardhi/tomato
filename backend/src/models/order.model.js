@@ -137,3 +137,62 @@ export const findOrdersWithoutRider = async () => {
         throw error;
     }
 };
+
+const SELECT_TIMELINE = `
+    SELECT orders.id, orders.status, orders.restaurant_id, orders.rider_id,
+        orders.drop_lat, orders.drop_lng, orders.created_at,
+        max(changes.created_at) FILTER (WHERE changes.status = 'ACCEPTED') AS paid_at,
+        max(changes.created_at) FILTER (WHERE changes.status = 'READY') AS ready_at,
+        max(changes.created_at) FILTER (WHERE changes.status = 'PICKED_UP') AS picked_up_at,
+        max(changes.created_at) FILTER (WHERE changes.status IN ('DELIVERED', 'CANCELLED')) AS finished_at,
+        (SELECT max(created_at) FROM offers
+            WHERE order_id = orders.id AND rider_id = orders.rider_id) AS rider_accepted_at,
+        (SELECT count(*)::int FROM offers WHERE order_id = orders.id AND status = 'EXPIRED') AS expired_offers
+    FROM orders
+    LEFT JOIN order_status_changes AS changes ON changes.order_id = orders.id`;
+
+export const findCustomerTimeline = async (orderId, customerId) => {
+    try {
+        const { rows } = await pool.query(
+            `${SELECT_TIMELINE}
+             WHERE orders.id = $1 AND orders.customer_id = $2
+             GROUP BY orders.id`,
+            [orderId, customerId]
+        );
+        return rows[0];
+    } catch (error) {
+        console.error("[ORDER MODEL - findCustomerTimeline]", error);
+        throw error;
+    }
+};
+
+export const findLatestTimelines = async (customerId) => {
+    try {
+        const { rows } = await pool.query(
+            `${SELECT_TIMELINE}
+             WHERE orders.customer_id = $1
+             GROUP BY orders.id
+             ORDER BY orders.created_at DESC
+             LIMIT 5`,
+            [customerId]
+        );
+        return rows;
+    } catch (error) {
+        console.error("[ORDER MODEL - findLatestTimelines]", error);
+        throw error;
+    }
+};
+
+export const findRecentTimelines = async () => {
+    try {
+        const { rows } = await pool.query(
+            `${SELECT_TIMELINE}
+             WHERE orders.created_at > now() - interval '24 hours'
+             GROUP BY orders.id`
+        );
+        return rows;
+    } catch (error) {
+        console.error("[ORDER MODEL - findRecentTimelines]", error);
+        throw error;
+    }
+};

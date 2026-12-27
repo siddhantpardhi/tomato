@@ -26,6 +26,7 @@ const settingsSchema = z.object({
         .toLowerCase(),
     ADMIN_PASSWORD: z.string({ error: "is missing" }).min(8, "must be at least 8 characters"),
     PAYMENT_WEBHOOK_SECRET: z.string({ error: "is missing" }),
+    GEMINI_API_KEY: z.string().optional(),
     EVAL_HOOKS_ENABLED: z
         .enum(["true", "false"], { error: 'must be "true" or "false"' })
         .default("false")
@@ -52,6 +53,7 @@ const config = {
     adminEmail: settings.ADMIN_EMAIL,
     adminPassword: settings.ADMIN_PASSWORD,
     paymentWebhookSecret: settings.PAYMENT_WEBHOOK_SECRET,
+    geminiApiKey: settings.GEMINI_API_KEY,
     evalHooksEnabled: settings.EVAL_HOOKS_ENABLED,
 };
 

@@ -9,7 +9,7 @@ const REFRESH_INTERVAL = 15000;
 
 const isOver = (order) => order.status === "DELIVERED" || order.status === "CANCELLED";
 
-const createUpdate = (order, restaurant, rider) => {
+export const createUpdate = (order, restaurant, rider) => {
     const customer = { lat: order.drop_lat, lng: order.drop_lng };
     const stops = order.status === "PICKED_UP" ? [rider, customer] : [rider, restaurant, customer];
 

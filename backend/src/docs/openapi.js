@@ -6,6 +6,8 @@ import { actorsBody } from "../schemas/eval.schema.js";
 import { orderBody, orderHeaders, orderParams, statusBody } from "../schemas/order.schema.js";
 import { paymentEventBody } from "../schemas/payment.schema.js";
 import { locationBody, offerParams } from "../schemas/rider.schema.js";
+import { questionBody } from "../schemas/support.schema.js";
+import { DELAY_REASONS } from "../utils/delay.js";
 import { ORDER_STATUSES } from "../utils/orderStatus.js";
 
 const registry = new OpenAPIRegistry();
@@ -155,7 +157,7 @@ registry.registerPath({
         "then there is one for every change of the order and every new location of its rider. " +
         "rider and eta_minutes are null when we don't know where a rider is. " +
         "After DELIVERED or CANCELLED the connection closes. " +
-        "Try it with curl -N, because this page only shows the answer once the connection closes.",
+        "This page can't show live messages. Use curl -N to see each one as it arrives.",
     security: loginRequired,
     request: { params: orderParams },
     responses: {
@@ -256,6 +258,62 @@ registry.registerPath({
         401: response("The signature is missing, wrong or more than 5 minutes old", error),
         404: response("The order doesn't exist", error),
         409: response("The event was already processed, or the order isn't waiting for a payment", error),
+    },
+});
+
+const delayReason = z.enum(Object.keys(DELAY_REASONS));
+
+registry.registerPath({
+    method: "post",
+    path: "/api/support/ask",
+    summary: "Ask about your order, as a customer",
+    description:
+        "Answers questions such as \"Where is my order?\" and \"Why is it late?\" from the real order data. " +
+        "Without order_id, it's about your latest order. " +
+        "answered_by is ai, or template when the AI isn't available or its answer didn't match the data.",
+    security: loginRequired,
+    request: requestBody(questionBody),
+    responses: {
+        200: response(
+            "The answer, with the data it's based on",
+            z.object({
+                answer: z.string(),
+                order_id: z.uuid(),
+                status: z.enum(ORDER_STATUSES),
+                eta_minutes: z.number().int().nullable(),
+                delay_reason: delayReason.nullable(),
+                answered_by: z.enum(["ai", "template"]),
+            })
+        ),
+        400: response("A field is missing or invalid", error),
+        401: response("The token is missing, invalid or expired", error),
+        403: response("Only a customer can ask about an order", error),
+        404: response("You don't have this order, or no order yet", error),
+    },
+});
+
+registry.registerPath({
+    method: "get",
+    path: "/api/support/delays",
+    summary: "See the late orders of the last 24 hours and why they are late, as an admin",
+    security: loginRequired,
+    responses: {
+        200: response(
+            "How many orders are late for each reason, and the 100 with the longest delay",
+            z.object({
+                counts: z.partialRecord(delayReason, z.number().int()),
+                orders: z.array(
+                    z.object({
+                        order_id: z.uuid(),
+                        status: z.enum(ORDER_STATUSES),
+                        reason: delayReason,
+                        minutes_late: z.number().int(),
+                    })
+                ),
+            })
+        ),
+        401: response("The token is missing, invalid or expired", error),
+        403: response("Only an admin can see the delays", error),
     },
 });
 

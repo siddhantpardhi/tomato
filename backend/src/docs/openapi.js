@@ -5,7 +5,7 @@ import { loginBody, registerBody } from "../schemas/auth.schema.js";
 import { actorsBody } from "../schemas/eval.schema.js";
 import { orderBody, orderHeaders, orderParams, statusBody } from "../schemas/order.schema.js";
 import { paymentEventBody } from "../schemas/payment.schema.js";
-import { locationBody } from "../schemas/rider.schema.js";
+import { locationBody, offerParams } from "../schemas/rider.schema.js";
 import { ORDER_STATUSES } from "../utils/orderStatus.js";
 
 const registry = new OpenAPIRegistry();
@@ -167,6 +167,41 @@ registry.registerPath({
         400: response("A field is missing or invalid", error),
         401: response("The token is missing, invalid or expired", error),
         403: response("Only a rider can send a location, and only their own", error),
+    },
+});
+
+registry.registerPath({
+    method: "get",
+    path: "/api/riders/{id}/offers",
+    summary: "Get your open offers, as a rider",
+    description:
+        "When an order is READY, the nearest online rider within 5 km who can carry it gets an offer. " +
+        "It's open for 30 seconds, and then the order goes to the next rider.",
+    security: loginRequired,
+    request: { params: z.object({ id: z.uuid() }) },
+    responses: {
+        200: response(
+            "The open offers",
+            z.object({ offers: z.array(z.object({ offer_id: z.uuid(), order_id: z.uuid() })) })
+        ),
+        401: response("The token is missing, invalid or expired", error),
+        403: response("Only a rider can see offers, and only their own", error),
+    },
+});
+
+registry.registerPath({
+    method: "post",
+    path: "/api/riders/{id}/offers/{offerId}/accept",
+    summary: "Accept an offer, as a rider",
+    security: loginRequired,
+    request: { params: offerParams },
+    responses: {
+        200: response("The order, which is now yours", order),
+        400: response("The offer id is invalid", error),
+        401: response("The token is missing, invalid or expired", error),
+        403: response("Only a rider can accept offers, and only their own", error),
+        404: response("You don't have this offer", error),
+        409: response("The offer is no longer open: it expired, was accepted, or the order was cancelled", error),
     },
 });
 

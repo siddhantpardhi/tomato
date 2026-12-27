@@ -4,6 +4,7 @@ import { createAdmin } from "./database/createAdmin.js";
 import { connectDB, pool } from "./database/database.js";
 import { runMigrations } from "./database/migrate.js";
 import { connectRedis, redis } from "./database/redis.js";
+import { startDispatch } from "./queues/dispatch.queue.js";
 
 const SHUTDOWN_TIMEOUT = 10000;
 
@@ -11,6 +12,8 @@ await connectDB();
 await connectRedis();
 await runMigrations();
 await createAdmin();
+
+const stopDispatch = startDispatch();
 
 const server = app.listen(config.port, (error) => {
     if (error) {
@@ -28,6 +31,7 @@ const shutDown = (signal) => {
     console.log(`${signal} received, finishing the requests in progress`);
 
     server.close(async () => {
+        await stopDispatch();
         await pool.end();
         redis.disconnect();
         console.log("Server stopped");

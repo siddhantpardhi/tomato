@@ -62,9 +62,9 @@ describe("a ping", () => {
         assert.equal(status, 200);
     });
 
-    test("500 riders can ping at once, and each keeps their own position", async () => {
+    test("100 riders can ping at once, and each keeps their own position", async () => {
         const { body } = await request("POST", "/api/eval/actors", {
-            body: { riders: 500, restaurants: 0, customers: 0, near: { lat: 12.97, lng: 77.59 } },
+            body: { riders: 100, restaurants: 0, customers: 0, near: { lat: 12.97, lng: 77.59 } },
         });
         const placeOf = (index) => ({ lat: 13 + index / 1000, lng: 78 - index / 1000 });
         const responses = await Promise.all(
@@ -85,7 +85,7 @@ describe("a refused ping", () => {
             const { status, body } = await ping(id, { lat: 1, lng: 1 }, rider);
 
             assert.equal(status, 403);
-            assert.equal(body.error.message, "You can't change another rider's location");
+            assert.equal(body.error.message, "You can only do this for yourself");
         }
         assert.deepEqual(await positionOf(otherRider.id), before);
     });

@@ -18,3 +18,8 @@ export const requireRole = (role) => (req, res, next) => {
     if (req.user.role !== role) throw new InvalidPermissionsError(`Only a ${role} can do this`);
     next();
 };
+
+export const requireOwnId = (req, res, next) => {
+    if (req.params.id !== req.user.id) throw new InvalidPermissionsError("You can only do this for yourself");
+    next();
+};

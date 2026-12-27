@@ -57,6 +57,12 @@ class InvalidStatusChangeError extends TomatoError {
     }
 }
 
+class OfferNotAvailableError extends TomatoError {
+    constructor() {
+        super(409, "OFFER_NOT_AVAILABLE", "This offer is no longer open");
+    }
+}
+
 class PaymentAlreadyProcessedError extends TomatoError {
     constructor() {
         super(
@@ -86,6 +92,7 @@ export {
     EmailAlreadyRegisteredError,
     IdempotencyKeyReusedError,
     InvalidStatusChangeError,
+    OfferNotAvailableError,
     PaymentAlreadyProcessedError,
     ServerError,
 };

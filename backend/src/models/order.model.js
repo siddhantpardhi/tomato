@@ -1,4 +1,6 @@
 import { pool, withTransaction } from "../database/database.js";
+import { closeOffer } from "./offer.model.js";
+import { freeSlot } from "./rider.model.js";
 
 const ORDER_COLUMNS = "id, status, total, items, customer_id, restaurant_id, rider_id, drop_lat, drop_lng, created_at";
 
@@ -49,6 +51,39 @@ export const findOrderById = async (id) => {
     }
 };
 
+export const lockOrder = async (client, id) => {
+    try {
+        await client.query("SELECT id FROM orders WHERE id = $1 FOR UPDATE", [id]);
+    } catch (error) {
+        console.error("[ORDER MODEL - lockOrder]", error);
+        throw error;
+    }
+};
+
+export const needsRider = async (client, id) => {
+    try {
+        const { rows } = await client.query(
+            `SELECT id FROM orders
+             WHERE id = $1 AND status = 'READY' AND rider_id IS NULL
+             AND NOT EXISTS (SELECT 1 FROM offers WHERE order_id = $1 AND status = 'PENDING')`,
+            [id]
+        );
+        return rows.length > 0;
+    } catch (error) {
+        console.error("[ORDER MODEL - needsRider]", error);
+        throw error;
+    }
+};
+
+export const saveRider = async (client, id, riderId) => {
+    try {
+        await client.query("UPDATE orders SET rider_id = $1 WHERE id = $2", [riderId, id]);
+    } catch (error) {
+        console.error("[ORDER MODEL - saveRider]", error);
+        throw error;
+    }
+};
+
 export const moveOrder = async (client, { orderId, from, to, changedBy }) => {
     try {
         const { rows } = await client.query(
@@ -64,6 +99,11 @@ export const moveOrder = async (client, { orderId, from, to, changedBy }) => {
             to,
             changedBy,
         ]);
+        if (to === "DELIVERED" || to === "CANCELLED") {
+            const riderId = await closeOffer(client, orderId);
+            if (riderId) await freeSlot(client, riderId);
+        }
+
         return rows[0];
     } catch (error) {
         console.error("[ORDER MODEL - moveOrder]", error);
@@ -76,6 +116,24 @@ export const updateOrderStatus = async (change) => {
         return await withTransaction((client) => moveOrder(client, change));
     } catch (error) {
         console.error("[ORDER MODEL - updateOrderStatus]", error);
+        throw error;
+    }
+};
+
+export const findOrdersWithoutRider = async () => {
+    try {
+        const { rows } = await pool.query(
+            `SELECT orders.id
+             FROM orders
+             JOIN order_status_changes AS ready ON ready.order_id = orders.id AND ready.status = 'READY'
+             WHERE orders.status = 'READY' AND orders.rider_id IS NULL
+             AND ready.created_at > now() - interval '30 minutes'
+             AND NOT EXISTS (SELECT 1 FROM offers WHERE offers.order_id = orders.id AND offers.status = 'PENDING')
+             ORDER BY ready.created_at`
+        );
+        return rows.map((row) => row.id);
+    } catch (error) {
+        console.error("[ORDER MODEL - findOrdersWithoutRider]", error);
         throw error;
     }
 };

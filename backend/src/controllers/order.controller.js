@@ -2,6 +2,7 @@ import { isDeepStrictEqual } from "node:util";
 import { findCustomerById } from "../models/customer.model.js";
 import { createOrder, findOrderById, findOrderByKey, updateOrderStatus } from "../models/order.model.js";
 import { findRestaurantById } from "../models/restaurant.model.js";
+import { queueOrders } from "../queues/dispatch.queue.js";
 import {
     IdempotencyKeyReusedError,
     InvalidPermissionsError,
@@ -75,7 +76,10 @@ export const changeOrderStatus = async (req, res) => {
             to: status,
             changedBy: userId,
         });
-        if (changedOrder) return res.status(200).json(changedOrder);
+        if (changedOrder) {
+            if (status === "READY") await queueOrders([order.id]);
+            return res.status(200).json(changedOrder);
+        }
 
         const currentOrder = await findOrderById(order.id);
         if (currentOrder.status !== status) throw new InvalidStatusChangeError(currentOrder.status, status);

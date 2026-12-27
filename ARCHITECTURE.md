@@ -115,4 +115,4 @@ The reason for a delay comes from fixed rules, not from the model. Each step has
 
 ## Where AI helped
 
-Most of the code, the tests and these documents were written with Claude Code. I chose the stack and the rules, decided between the options, and reviewed the changes. For example, I had the token removed from the tracking URL, and queries moved into the model of their own table.
+Most of the code, the tests and these documents were written with Claude Code. I chose the stack and the rules, decided between the options, and reviewed the changes. For example, I had the token removed from the tracking URL, had queries moved into the model of their own table, and decided that pings fail immediately while Redis is down instead of piling up in memory.

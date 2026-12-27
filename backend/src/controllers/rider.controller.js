@@ -2,6 +2,7 @@ import { saveLocations } from "../models/location.model.js";
 import { findOffer, findOpenOffers } from "../models/offer.model.js";
 import { findOrderById } from "../models/order.model.js";
 import { acceptOffer } from "../services/dispatch.service.js";
+import { publishOrderChange } from "../services/tracking.service.js";
 import { NotFoundError, OfferNotAvailableError } from "../utils/errors.js";
 
 export const saveLocation = async (req, res) => {
@@ -35,6 +36,7 @@ export const acceptRiderOffer = async (req, res) => {
         const isAccepted = await acceptOffer(offer);
         if (!isAccepted) throw new OfferNotAvailableError();
 
+        await publishOrderChange(offer.order_id);
         const order = await findOrderById(offer.order_id);
         res.status(200).json(order);
     } catch (error) {

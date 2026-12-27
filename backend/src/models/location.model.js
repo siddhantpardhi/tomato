@@ -1,3 +1,4 @@
+import { riderChannel } from "../database/pubsub.js";
 import { redis } from "../database/redis.js";
 
 const LOCATIONS = "riders:locations";
@@ -9,12 +10,13 @@ export const saveLocations = async (riders) => {
         if (!riders.length) return;
 
         const now = Date.now();
-        const replies = await redis
+        const commands = redis
             .multi()
             .geoadd(LOCATIONS, ...riders.flatMap(({ id, lat, lng }) => [lng, lat, id]))
-            .zadd(LAST_SEEN, ...riders.flatMap(({ id }) => [now, id]))
-            .exec();
+            .zadd(LAST_SEEN, ...riders.flatMap(({ id }) => [now, id]));
+        for (const { id, lat, lng } of riders) commands.publish(riderChannel(id), JSON.stringify({ lat, lng }));
 
+        const replies = await commands.exec();
         const failed = replies.find(([error]) => error);
         if (failed) throw failed[0];
     } catch (error) {
@@ -40,6 +42,19 @@ export const findRidersNear = async ({ lat, lng }, radiusInKm) => {
         return await redis.geosearch(LOCATIONS, "FROMLONLAT", lng, lat, "BYRADIUS", radiusInKm, "km", "ASC");
     } catch (error) {
         console.error("[LOCATION MODEL - findRidersNear]", error);
+        throw error;
+    }
+};
+
+export const findRiderLocation = async (id) => {
+    try {
+        const [[position], lastSeen] = await Promise.all([redis.geopos(LOCATIONS, id), redis.zscore(LAST_SEEN, id)]);
+        if (!position || lastSeen < Date.now() - OFFLINE_AFTER) return null;
+
+        const [lng, lat] = position.map(Number);
+        return { lat, lng };
+    } catch (error) {
+        console.error("[LOCATION MODEL - findRiderLocation]", error);
         throw error;
     }
 };

@@ -1,5 +1,6 @@
 import { findOrderById } from "../models/order.model.js";
 import { acceptPaidOrder } from "../models/payment.model.js";
+import { publishOrderChange } from "../services/tracking.service.js";
 import { InvalidFieldsError, NotFoundError, PaymentAlreadyProcessedError } from "../utils/errors.js";
 
 export const handlePaymentEvent = async (req, res) => {
@@ -20,6 +21,7 @@ export const handlePaymentEvent = async (req, res) => {
         const acceptedOrder = await acceptPaidOrder({ eventId, orderId: order.id, amount: data.amount });
         if (!acceptedOrder) throw new PaymentAlreadyProcessedError();
 
+        await publishOrderChange(order.id);
         res.status(200).json({ received: true });
     } catch (error) {
         console.error("[PAYMENT CONTROLLER - handlePaymentEvent]", error);

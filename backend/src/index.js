@@ -3,8 +3,9 @@ import { app } from "./app.js";
 import { createAdmin } from "./database/createAdmin.js";
 import { connectDB, pool } from "./database/database.js";
 import { runMigrations } from "./database/migrate.js";
-import { connectRedis, redis } from "./database/redis.js";
+import { connectRedis, disconnectRedis } from "./database/redis.js";
 import { startDispatch } from "./queues/dispatch.queue.js";
+import { closeStreams } from "./utils/sse.js";
 
 const SHUTDOWN_TIMEOUT = 10000;
 
@@ -33,10 +34,11 @@ const shutDown = (signal) => {
     server.close(async () => {
         await stopDispatch();
         await pool.end();
-        redis.disconnect();
+        disconnectRedis();
         console.log("Server stopped");
         process.exit(0);
     });
+    closeStreams();
 
     setTimeout(() => {
         console.error("Some requests took too long, stopping anyway");

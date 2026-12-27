@@ -40,6 +40,15 @@ const order = z
     })
     .meta({ id: "Order" });
 
+const orderUpdate = z
+    .object({
+        order_id: z.uuid(),
+        status: z.enum(ORDER_STATUSES),
+        rider: z.object({ lat: z.number(), lng: z.number() }).nullable(),
+        eta_minutes: z.number().nullable(),
+    })
+    .meta({ id: "OrderUpdate" });
+
 const error = z
     .object({
         error: z.object({
@@ -130,6 +139,30 @@ registry.registerPath({
     request: { params: orderParams },
     responses: {
         200: response("The order", order),
+        400: response("The id is invalid", error),
+        401: response("The token is missing, invalid or expired", error),
+        403: response("The order belongs to someone else", error),
+        404: response("The order doesn't exist", error),
+    },
+});
+
+registry.registerPath({
+    method: "get",
+    path: "/api/orders/{id}/track",
+    summary: "Follow an order live, as its customer, restaurant or rider, or as an admin",
+    description:
+        "The connection stays open and sends messages (Server-Sent Events). The first one is the current state, " +
+        "then there is one for every change of the order and every new location of its rider. " +
+        "rider and eta_minutes are null when we don't know where a rider is. " +
+        "After DELIVERED or CANCELLED the connection closes. " +
+        "Try it with curl -N, because this page only shows the answer once the connection closes.",
+    security: loginRequired,
+    request: { params: orderParams },
+    responses: {
+        200: {
+            description: "A line for every message: data: {...}",
+            content: { "text/event-stream": { schema: orderUpdate } },
+        },
         400: response("The id is invalid", error),
         401: response("The token is missing, invalid or expired", error),
         403: response("The order belongs to someone else", error),

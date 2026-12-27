@@ -3,6 +3,7 @@ import { findCustomerById } from "../models/customer.model.js";
 import { createOrder, findOrderById, findOrderByKey, updateOrderStatus } from "../models/order.model.js";
 import { findRestaurantById } from "../models/restaurant.model.js";
 import { queueOrders } from "../queues/dispatch.queue.js";
+import { publishOrderChange, watchOrder } from "../services/tracking.service.js";
 import {
     IdempotencyKeyReusedError,
     InvalidPermissionsError,
@@ -11,6 +12,7 @@ import {
     UnauthorizedError,
 } from "../utils/errors.js";
 import { ALLOWED_CHANGES } from "../utils/orderStatus.js";
+import { openStream } from "../utils/sse.js";
 
 const hasAccess = (order, { id, role }) =>
     role === "admin" || [order.customer_id, order.restaurant_id, order.rider_id].includes(id);
@@ -58,6 +60,22 @@ export const getOrder = async (req, res) => {
     }
 };
 
+export const trackOrder = async (req, res) => {
+    const stream = openStream(res);
+
+    try {
+        const order = await findOrderById(req.params.id);
+        if (!order) throw new NotFoundError("Order not found");
+        if (!hasAccess(order, req.user)) throw new InvalidPermissionsError("You can't see this order");
+
+        await watchOrder(order.id, stream);
+        res.end();
+    } catch (error) {
+        console.error("[ORDER CONTROLLER - trackOrder]", error);
+        throw error;
+    }
+};
+
 export const changeOrderStatus = async (req, res) => {
     try {
         const { status } = req.body;
@@ -77,6 +95,7 @@ export const changeOrderStatus = async (req, res) => {
             changedBy: userId,
         });
         if (changedOrder) {
+            await publishOrderChange(order.id);
             if (status === "READY") await queueOrders([order.id]);
             return res.status(200).json(changedOrder);
         }

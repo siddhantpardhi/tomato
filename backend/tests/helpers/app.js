@@ -2,7 +2,7 @@ import { once } from "node:events";
 import { after, mock } from "node:test";
 import { app } from "../../src/app.js";
 import { pool } from "../../src/database/database.js";
-import { redis, waitForRedis } from "../../src/database/redis.js";
+import { disconnectRedis, waitForRedis } from "../../src/database/redis.js";
 
 const printError = console.error;
 
@@ -15,13 +15,13 @@ const server = app.listen(0);
 await once(server, "listening");
 await waitForRedis();
 
-const { port } = server.address();
+export const baseUrl = `http://localhost:${server.address().port}`;
 
 export const request = async (method, path, { body, token, headers: extraHeaders } = {}) => {
     const headers = { "Content-Type": "application/json", ...extraHeaders };
     if (token) headers.Authorization = `Bearer ${token}`;
 
-    const response = await fetch(`http://localhost:${port}${path}`, {
+    const response = await fetch(`${baseUrl}${path}`, {
         method,
         headers,
         body: typeof body === "string" ? body : JSON.stringify(body),
@@ -32,6 +32,7 @@ export const request = async (method, path, { body, token, headers: extraHeaders
 
 after(async () => {
     server.close();
+    server.closeAllConnections();
     await pool.end();
-    redis.disconnect();
+    disconnectRedis();
 });

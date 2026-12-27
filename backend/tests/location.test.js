@@ -158,7 +158,7 @@ describe("when Redis fails, the error is logged and hidden from the rider", () =
         "Redis doesn't answer": async () => {
             throw redisError;
         },
-        "Redis refuses one of the two commands": async () => [
+        "Redis refuses one of the commands": async () => [
             [redisError, null],
             [null, 1],
         ],
@@ -166,7 +166,7 @@ describe("when Redis fails, the error is logged and hidden from the rider", () =
 
     for (const [name, exec] of Object.entries(failures)) {
         test(name, async (t) => {
-            const commands = { geoadd: () => commands, zadd: () => commands, exec };
+            const commands = { geoadd: () => commands, zadd: () => commands, publish: () => commands, exec };
             t.mock.method(redis, "multi", () => commands);
             const print = t.mock.method(console, "error", () => {});
             const { status, body } = await ping(rider.id, { lat: 12, lng: 77 }, rider);

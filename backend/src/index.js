@@ -3,10 +3,12 @@ import { app } from "./app.js";
 import { createAdmin } from "./database/createAdmin.js";
 import { connectDB, pool } from "./database/database.js";
 import { runMigrations } from "./database/migrate.js";
+import { connectRedis, redis } from "./database/redis.js";
 
 const SHUTDOWN_TIMEOUT = 10000;
 
 await connectDB();
+await connectRedis();
 await runMigrations();
 await createAdmin();
 
@@ -27,6 +29,7 @@ const shutDown = (signal) => {
 
     server.close(async () => {
         await pool.end();
+        redis.disconnect();
         console.log("Server stopped");
         process.exit(0);
     });

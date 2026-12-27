@@ -2,6 +2,7 @@ import { once } from "node:events";
 import { after, mock } from "node:test";
 import { app } from "../../src/app.js";
 import { pool } from "../../src/database/database.js";
+import { redis, waitForRedis } from "../../src/database/redis.js";
 
 const printError = console.error;
 
@@ -12,6 +13,7 @@ mock.method(console, "error", (...args) => {
 
 const server = app.listen(0);
 await once(server, "listening");
+await waitForRedis();
 
 const { port } = server.address();
 
@@ -31,4 +33,5 @@ export const request = async (method, path, { body, token, headers: extraHeaders
 after(async () => {
     server.close();
     await pool.end();
+    redis.disconnect();
 });

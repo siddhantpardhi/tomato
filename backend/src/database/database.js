@@ -1,9 +1,6 @@
-import { setTimeout as sleep } from "node:timers/promises";
 import pg from "pg";
 import config from "../config.js";
-
-const MAX_TRIES = 5;
-const RETRY_INTERVAL = 3000;
+import { connectTo } from "./connect.js";
 
 export const pool = new pg.Pool({
     connectionString: config.databaseUrl,
@@ -18,19 +15,7 @@ const logConnectionError = (error) => {
 pool.on("error", logConnectionError);
 pool.on("connect", (client) => client.on("error", logConnectionError));
 
-export const connectDB = async () => {
-    for (let attempt = 1; attempt <= MAX_TRIES; attempt++) {
-        try {
-            await pool.query("SELECT 1");
-            console.log("Postgres connected");
-            return;
-        } catch (error) {
-            console.error(`Try ${attempt} of ${MAX_TRIES} to reach Postgres failed: ${error.message || error.code}`);
-            if (attempt < MAX_TRIES) await sleep(RETRY_INTERVAL);
-        }
-    }
-    process.exit(1);
-};
+export const connectDB = () => connectTo("Postgres", () => pool.query("SELECT 1"));
 
 export const withTransaction = async (work) => {
     const client = await pool.connect();

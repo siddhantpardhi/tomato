@@ -5,6 +5,7 @@ import { loginBody, registerBody } from "../schemas/auth.schema.js";
 import { actorsBody } from "../schemas/eval.schema.js";
 import { orderBody, orderHeaders, orderParams, statusBody } from "../schemas/order.schema.js";
 import { paymentEventBody } from "../schemas/payment.schema.js";
+import { locationBody } from "../schemas/rider.schema.js";
 import { ORDER_STATUSES } from "../utils/orderStatus.js";
 
 const registry = new OpenAPIRegistry();
@@ -48,6 +49,8 @@ const error = z
         }),
     })
     .meta({ id: "Error" });
+
+const received = z.object({ received: z.literal(true) });
 
 const json = (schema) => ({ content: { "application/json": { schema } } });
 const requestBody = (schema) => ({ body: { required: true, ...json(schema) } });
@@ -155,6 +158,20 @@ registry.registerPath({
 
 registry.registerPath({
     method: "post",
+    path: "/api/riders/{id}/location",
+    summary: "Send your location every 5 seconds, as a rider",
+    security: loginRequired,
+    request: { params: z.object({ id: z.uuid() }), ...requestBody(locationBody) },
+    responses: {
+        200: response("The location was saved", received),
+        400: response("A field is missing or invalid", error),
+        401: response("The token is missing, invalid or expired", error),
+        403: response("Only a rider can send a location, and only their own", error),
+    },
+});
+
+registry.registerPath({
+    method: "post",
     path: "/api/payments/webhook",
     summary: "Receive an event from the payment provider",
     description:
@@ -166,7 +183,7 @@ registry.registerPath({
         ...requestBody(paymentEventBody),
     },
     responses: {
-        200: response("The event was received", z.object({ received: z.literal(true) })),
+        200: response("The event was received", received),
         400: response("A field is missing or invalid, or the amount isn't the order's total", error),
         401: response("The signature is missing, wrong or more than 5 minutes old", error),
         404: response("The order doesn't exist", error),

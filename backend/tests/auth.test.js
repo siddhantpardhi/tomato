@@ -101,6 +101,19 @@ describe("register", () => {
         });
     }
 
+    test("a latitude must be from -85 to 85, because Redis can't store more", async () => {
+        for (const [lat, expected] of [
+            [85, 201],
+            [-85, 201],
+            [85.01, 400],
+            [-85.01, 400],
+        ]) {
+            const { status } = await register(newAccount({ role: "restaurant", lat }));
+
+            assert.equal(status, expected, `latitude ${lat}`);
+        }
+    });
+
     test("a rider doesn't need a location", async () => {
         const { status } = await register(newAccount({ role: "rider", lat: undefined, lng: undefined }));
 

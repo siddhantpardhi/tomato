@@ -6,6 +6,7 @@ import evalRoutes from "./routes/eval.route.js";
 import healthRoutes from "./routes/health.route.js";
 import orderRoutes from "./routes/order.route.js";
 import paymentRoutes from "./routes/payment.route.js";
+import riderRoutes from "./routes/rider.route.js";
 import { errorHandler, notFound } from "./middlewares/error.middleware.js";
 
 const app = express();
@@ -19,6 +20,7 @@ app.use("/health", healthRoutes);
 app.use("/docs", docsRoutes);
 app.use("/api/auth", authRoutes);
 app.use("/api/orders", orderRoutes);
+app.use("/api/riders", riderRoutes);
 if (config.evalHooksEnabled) app.use("/api/eval", evalRoutes);
 
 app.use(notFound);

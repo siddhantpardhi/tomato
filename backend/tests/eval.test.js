@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { pool } from "../src/database/database.js";
+import { redis } from "../src/database/redis.js";
 import { readToken } from "../src/utils/token.js";
 import { request } from "./helpers/app.js";
 
@@ -65,6 +66,20 @@ test("riders are saved with their capacity, and restaurants and customers near t
     }
 });
 
+test("test riders start online, each at their own point near the given one", async () => {
+    const before = Date.now();
+    const { body } = await createActors({ riders: 3, restaurants: 0, customers: 0, near });
+    const positions = await redis.geopos("riders:locations", ...idsOf(body.riders));
+    const lastSeen = await redis.zmscore("riders:last_seen", ...idsOf(body.riders));
+
+    for (const [lng, lat] of positions) {
+        assert.ok(Math.abs(lat - near.lat) < 0.014, `lat ${lat} is too far away`);
+        assert.ok(Math.abs(lng - near.lng) < 0.014, `lng ${lng} is too far away`);
+    }
+    assert.equal(new Set(positions.flat()).size, 6);
+    assert.ok(lastSeen.every((time) => Number(time) >= before));
+});
+
 test("a dish costs 100 at a test restaurant", async () => {
     const { body } = await createActors({ riders: 0, restaurants: 2, customers: 0, near });
     const { rows } = await pool.query("SELECT dish_price FROM restaurants WHERE user_id = ANY($1)", [
@@ -96,7 +111,7 @@ test("bad input gets a 400 that names the field", async (t) => {
         ["-1 riders", { ...valid, riders: -1 }, "INVALID_FIELDS", "riders"],
         ["501 customers", { ...valid, customers: 501 }, "INVALID_FIELDS", "customers"],
         ["1.5 restaurants", { ...valid, restaurants: 1.5 }, "INVALID_FIELDS", "restaurants"],
-        ["latitude 91", { ...valid, near: { ...near, lat: 91 } }, "INVALID_FIELDS", "near.lat"],
+        ["latitude 86", { ...valid, near: { ...near, lat: 86 } }, "INVALID_FIELDS", "near.lat"],
         ["capacity 0", { ...valid, rider_capacity: 0 }, "INVALID_FIELDS", "rider_capacity"],
     ];
 

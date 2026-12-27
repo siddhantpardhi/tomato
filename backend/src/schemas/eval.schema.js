@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { location } from "./common.schema.js";
 
 const count = z.number().int().min(0).max(500);
 
@@ -7,10 +8,7 @@ export const actorsBody = z
         riders: count,
         restaurants: count,
         customers: count,
-        near: z.object({
-            lat: z.number().min(-90).max(90),
-            lng: z.number().min(-180).max(180),
-        }),
+        near: z.object(location),
         rider_capacity: z.number().int().min(1).max(100).default(2),
     })
     .meta({

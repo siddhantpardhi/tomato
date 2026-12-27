@@ -1,4 +1,5 @@
 import { pool, withTransaction } from "../database/database.js";
+import { randomPointNear } from "../utils/randomPoint.js";
 
 export const createUser = async ({ role, name, email, passwordHash, lat, lng, dish_price }) => {
     try {
@@ -51,16 +52,15 @@ const insertTestUsers = async (client, role, count) => {
     return rows.map((row) => row.id);
 };
 
-const MAX_OFFSET_DEGREES = 0.013;
+const insertLocations = (client, table, userIds, near) => {
+    const points = userIds.map(() => randomPointNear(near));
 
-const randomlyNear = (value) => value + (Math.random() * 2 - 1) * MAX_OFFSET_DEGREES;
-
-const insertLocations = (client, table, userIds, near) =>
-    client.query(
+    return client.query(
         `INSERT INTO ${table} (user_id, lat, lng)
          SELECT * FROM unnest($1::uuid[], $2::float8[], $3::float8[])`,
-        [userIds, userIds.map(() => randomlyNear(near.lat)), userIds.map(() => randomlyNear(near.lng))]
+        [userIds, points.map(({ lat }) => lat), points.map(({ lng }) => lng)]
     );
+};
 
 export const createTestUsers = async ({ riders, restaurants, customers, near, capacity }) => {
     try {

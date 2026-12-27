@@ -17,6 +17,7 @@ const settingsSchema = z.object({
         .max(65535, "must be between 1 and 65535")
         .default(3000),
     DATABASE_URL: z.string({ error: "is missing" }),
+    REDIS_URL: z.string({ error: "is missing" }),
     JWT_SECRET: z.string({ error: "is missing" }).min(32, "must be at least 32 characters"),
     ADMIN_EMAIL: z
         .email({
@@ -46,6 +47,7 @@ const settings = result.data;
 const config = {
     port: settings.PORT,
     databaseUrl: settings.DATABASE_URL,
+    redisUrl: settings.REDIS_URL,
     jwtSecret: settings.JWT_SECRET,
     adminEmail: settings.ADMIN_EMAIL,
     adminPassword: settings.ADMIN_PASSWORD,

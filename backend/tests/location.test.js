@@ -166,7 +166,8 @@ describe("when Redis fails, the error is logged and hidden from the rider", () =
 
     for (const [name, exec] of Object.entries(failures)) {
         test(name, async (t) => {
-            const commands = { geoadd: () => commands, zadd: () => commands, publish: () => commands, exec };
+            const commands = { exec };
+            for (const name of ["incr", "expire", "ttl", "geoadd", "zadd", "publish"]) commands[name] = () => commands;
             t.mock.method(redis, "multi", () => commands);
             const print = t.mock.method(console, "error", () => {});
             const { status, body } = await ping(rider.id, { lat: 12, lng: 77 }, rider);
@@ -176,6 +177,7 @@ describe("when Redis fails, the error is logged and hidden from the rider", () =
             assert.deepEqual(
                 print.mock.calls.map((call) => call.arguments),
                 [
+                    ["[RATE LIMIT MODEL - countRequest]", redisError],
                     ["[LOCATION MODEL - saveLocations]", redisError],
                     ["[RIDER CONTROLLER - saveLocation]", redisError],
                     [

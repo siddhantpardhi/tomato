@@ -63,6 +63,18 @@ class OfferNotAvailableError extends TomatoError {
     }
 }
 
+class InvalidRequestError extends TomatoError {
+    constructor(statusCode, message) {
+        super(statusCode, "INVALID_REQUEST", message);
+    }
+}
+
+class TooManyRequestsError extends TomatoError {
+    constructor(secondsLeft) {
+        super(429, "TOO_MANY_REQUESTS", `Too many requests, try again in ${secondsLeft} seconds`);
+    }
+}
+
 class PaymentAlreadyProcessedError extends TomatoError {
     constructor() {
         super(
@@ -92,6 +104,8 @@ export {
     EmailAlreadyRegisteredError,
     IdempotencyKeyReusedError,
     InvalidStatusChangeError,
+    InvalidRequestError,
+    TooManyRequestsError,
     OfferNotAvailableError,
     PaymentAlreadyProcessedError,
     ServerError,

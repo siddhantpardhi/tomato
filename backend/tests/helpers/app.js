@@ -3,6 +3,10 @@ import { after, mock } from "node:test";
 import { app } from "../../src/app.js";
 import { pool } from "../../src/database/database.js";
 import { disconnectRedis, waitForRedis } from "../../src/database/redis.js";
+import { RATE_LIMITS } from "../../src/utils/rateLimits.js";
+
+RATE_LIMITS.login.max = Infinity;
+RATE_LIMITS.everything.max = Infinity;
 
 const printError = console.error;
 

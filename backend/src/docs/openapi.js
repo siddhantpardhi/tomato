@@ -343,5 +343,11 @@ const generator = new OpenApiGeneratorV31(registry.definitions);
 
 export const openApiDocument = generator.generateDocument({
     openapi: "3.1.0",
-    info: { title: "Tomato Live", version: "1.0.0" },
+    info: {
+        title: "Tomato Live",
+        version: "1.0.0",
+        description:
+            "Too many requests get a 429 with a Retry-After header: 1,000 in 10 seconds per user, " +
+            "60 per minute per IP address for registering and logging in, and 30 per minute for support questions.",
+    },
 });
